@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Video Generator Local</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script defer src="/assets/app.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="min-h-screen">
+  <div x-data="dashboardPage()" x-init="init()" class="max-w-7xl mx-auto px-4 py-6 md:px-6 lg:px-8">
+    <header class="glass rounded-2xl p-5 mb-6">
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <p class="text-sm uppercase tracking-[0.2em] text-slate-400">Pipeline local para videos</p>
+          <h1 class="text-3xl font-semibold text-white mt-2">Dashboard principal</h1>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <template x-for="api in apis" :key="api.key">
+            <span class="tag" :class="api.ok ? '' : 'opacity-60'">
+              <span class="h-2.5 w-2.5 rounded-full" :class="api.ok ? 'bg-emerald-400' : 'bg-rose-400'"></span>
+              <span x-text="api.label"></span>
+            </span>
+          </template>
+        </div>
+      </div>
+    </header>
+
+    <main class="grid gap-6 xl:grid-cols-[420px_1fr]">
+      <section class="panel rounded-2xl p-5">
+        <h2 class="text-xl font-semibold text-white">Novo projeto</h2>
+        <p class="text-slate-400 text-sm mt-2">Crie um fluxo novo e dispare a pesquisa de tendencias em poucos cliques.</p>
+        <form class="mt-6 space-y-4" @submit.prevent="createProjectAndGo()">
+          <div>
+            <label class="text-sm text-slate-300">Nome do projeto</label>
+            <input class="input-dark mt-2" x-model="form.name" placeholder="Ex: Canal de investimentos práticos">
+          </div>
+          <div>
+            <label class="text-sm text-slate-300">Nicho</label>
+            <select class="input-dark mt-2" x-model="form.niche">
+              <template x-for="option in nicheOptions" :key="option">
+                <option x-text="option"></option>
+              </template>
+            </select>
+          </div>
+          <div>
+            <label class="text-sm text-slate-300">Público-alvo</label>
+            <textarea class="input-dark mt-2 min-h-[120px]" x-model="form.audience" placeholder="Ex: jovens de 20 a 30 anos interessados em investimentos"></textarea>
+          </div>
+          <button class="btn-primary w-full" x-text="creating ? 'Criando projeto...' : 'Pesquisar Tendências'"></button>
+        </form>
+      </section>
+
+      <section class="panel rounded-2xl p-5">
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-semibold text-white">Biblioteca de projetos</h2>
+            <p class="text-slate-400 text-sm mt-1">Tudo o que voce criou fica salvo localmente em SQLite e na pasta output.</p>
+          </div>
+          <button class="btn-secondary" @click="loadProjects()">Atualizar</button>
+        </div>
+
+        <div class="mt-6 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          <template x-for="project in projects" :key="project.id">
+            <article class="rounded-2xl border border-slate-700/80 bg-slate-950/60 overflow-hidden">
+              <div class="h-40 bg-slate-800">
+                <template x-if="project.thumbnail">
+                  <img :src="project.thumbnail" class="h-full w-full object-cover">
+                </template>
+                <template x-if="!project.thumbnail">
+                  <div class="h-full w-full bg-gradient-to-br from-indigo-500/30 via-slate-800 to-slate-950 flex items-end p-4">
+                    <span class="text-sm text-slate-300">Sem thumbnail ainda</span>
+                  </div>
+                </template>
+              </div>
+              <div class="p-4 space-y-3">
+                <div>
+                  <h3 class="text-white font-medium leading-tight" x-text="project.name"></h3>
+                  <p class="text-sm text-slate-400 mt-1" x-text="project.niche"></p>
+                </div>
+                <div class="flex items-center justify-between text-xs text-slate-500">
+                  <span x-text="formatDate(project.created_at)"></span>
+                  <span class="tag text-xs" x-text="project.status"></span>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <button class="btn-secondary text-sm !py-2" @click="openProject(project)">Abrir</button>
+                  <a class="btn-secondary text-sm !py-2 text-center" :href="downloadUrl(project)" target="_blank">Baixar</a>
+                  <button class="btn-secondary text-sm !py-2 !text-rose-300" @click="deleteProject(project.id)">Excluir</button>
+                </div>
+              </div>
+            </article>
+          </template>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

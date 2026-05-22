@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pré-visualização</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script defer src="/assets/app.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="min-h-screen">
+  <div x-data="previewPage()" x-init="init()" class="max-w-[1800px] mx-auto px-4 py-6 md:px-6">
+    <header class="glass rounded-2xl p-5 mb-6 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+      <div>
+        <p class="text-sm text-slate-400">Pré-visualização</p>
+        <h1 class="text-3xl font-semibold text-white" x-text="project?.name || 'Projeto'"></h1>
+      </div>
+      <div class="flex gap-3">
+        <a class="btn-secondary" :href="'/roteiro/' + projectId">Ajustar roteiro</a>
+        <a class="btn-secondary" :href="'/midia/' + projectId">Ajustar mídia</a>
+        <a class="btn-primary" :href="'/render/' + projectId">Renderizar vídeo final</a>
+      </div>
+    </header>
+
+    <main class="grid gap-6 2xl:grid-cols-[1fr_340px]">
+      <section class="panel rounded-2xl p-5">
+        <div class="aspect-video rounded-2xl overflow-hidden bg-slate-950 border border-slate-700/80 relative">
+          <template x-if="currentScene">
+            <img :src="currentScene.selected_media?.url || currentScene.selected_media?.thumbnail" class="absolute inset-0 w-full h-full object-cover">
+          </template>
+          <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/10"></div>
+          <div class="absolute bottom-6 left-1/2 -translate-x-1/2 w-[88%] rounded-2xl bg-black/45 px-5 py-4 text-center text-xl text-white">
+            <span x-text="currentCaption"></span>
+          </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap items-center gap-3">
+          <button class="btn-secondary" @click="togglePlay()" x-text="playing ? 'Pause' : 'Play'"></button>
+          <input type="range" min="0" :max="duration" step="1" x-model="currentTime" @input="seek()" class="flex-1">
+          <span class="text-sm text-slate-400 min-w-[100px]" x-text="formatSeconds(currentTime) + ' / ' + formatSeconds(duration)"></span>
+          <input type="range" min="0" max="1" step="0.05" x-model="volume" class="w-28">
+        </div>
+
+        <div class="mt-6">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-semibold text-white">Linha do tempo</h2>
+            <button class="btn-secondary !py-2 text-sm" @click="insertScene()">+ Inserir nova cena</button>
+          </div>
+          <div id="timeline" class="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            <template x-for="scene in media.scenes || []" :key="scene.scene_id">
+              <article class="rounded-2xl overflow-hidden border border-slate-700/80 bg-slate-950/60 cursor-move" @click="selectScene(scene)">
+                <img :src="scene.selected_media?.thumbnail || scene.selected_media?.url" class="w-full h-28 object-cover">
+                <div class="p-3 flex items-center justify-between gap-3">
+                  <p class="text-sm text-slate-200 line-clamp-2" x-text="scene.title"></p>
+                  <button class="text-rose-300 text-sm" @click.stop="removeScene(scene.scene_id)">Excluir</button>
+                </div>
+              </article>
+            </template>
+          </div>
+        </div>
+      </section>
+
+      <aside class="panel rounded-2xl p-5 h-max">
+        <h2 class="text-lg font-semibold text-white">Cena selecionada</h2>
+        <template x-if="selectedScene">
+          <div class="mt-5 space-y-4">
+            <img :src="selectedScene.selected_media?.thumbnail || selectedScene.selected_media?.url" class="w-full h-48 rounded-2xl object-cover">
+            <textarea class="input-dark min-h-[180px]" x-model="selectedScene.text"></textarea>
+            <button class="btn-secondary w-full" @click="cycleSceneMedia()">Trocar imagem desta cena</button>
+          </div>
+        </template>
+      </aside>
+    </main>
+  </div>
+</body>
+</html>

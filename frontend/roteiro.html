@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editor de Roteiro</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script defer src="/assets/app.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="min-h-screen">
+  <div x-data="scriptPage()" x-init="init()" class="max-w-[1800px] mx-auto px-4 py-6 md:px-6">
+    <header class="glass rounded-2xl p-5 mb-6 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+      <div>
+        <p class="text-sm text-slate-400">Editor de roteiro</p>
+        <h1 class="text-3xl font-semibold text-white" x-text="project?.name || 'Projeto'"></h1>
+      </div>
+      <div class="flex gap-3">
+        <a class="btn-secondary" :href="'/tendencias/' + projectId">Tendências</a>
+        <button class="btn-primary" @click="saveScript()">Salvar roteiro</button>
+      </div>
+    </header>
+
+    <main class="grid gap-6 2xl:grid-cols-[300px_1fr_320px]">
+      <section class="panel rounded-2xl p-5 h-max">
+        <h2 class="text-lg font-semibold text-white">Configurações</h2>
+        <div class="mt-5 space-y-4">
+          <div>
+            <label class="text-sm text-slate-300">Duração alvo</label>
+            <input type="range" min="3" max="10" step="1" x-model="options.target_minutes" class="w-full mt-3">
+            <p class="text-sm text-slate-400 mt-1" x-text="options.target_minutes + ' minutos'"></p>
+          </div>
+          <div>
+            <label class="text-sm text-slate-300">Tom do vídeo</label>
+            <select class="input-dark mt-2" x-model="options.tone">
+              <template x-for="tone in tones" :key="tone"><option x-text="tone"></option></template>
+            </select>
+          </div>
+          <div>
+            <label class="text-sm text-slate-300">Estilo de abertura</label>
+            <select class="input-dark mt-2" x-model="options.opening_style">
+              <template x-for="style in openingStyles" :key="style"><option x-text="style"></option></template>
+            </select>
+          </div>
+          <button class="btn-primary w-full" @click="generateScript()" x-text="generating ? 'Gerando...' : 'Gerar Roteiro'"></button>
+        </div>
+      </section>
+
+      <section class="panel rounded-2xl p-5">
+        <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h2 class="text-lg font-semibold text-white">Editor completo</h2>
+            <p class="text-sm text-slate-400">Blocos editáveis com tempo estimado e retenção visual.</p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-sm">
+            <span class="tag" x-text="wordCount + ' palavras'"></span>
+            <span class="tag" x-text="formatSeconds(totalSeconds)"></span>
+          </div>
+        </div>
+
+        <div class="mt-5 space-y-4">
+          <template x-for="section in script.sections" :key="section.id">
+            <article class="rounded-2xl border border-slate-700/80 bg-slate-950/60 p-4">
+              <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                <div>
+                  <h3 class="text-white font-medium" x-text="section.title"></h3>
+                  <p class="text-sm text-slate-400 mt-1" x-text="'Tempo estimado: ' + formatSeconds(section.estimated_seconds)"></p>
+                </div>
+                <button class="btn-secondary !py-2 text-sm" @click="regenerateSection(section)">Regenerar seção</button>
+              </div>
+              <textarea class="input-dark mt-4 min-h-[170px]" x-model="section.text" @input="refreshMetrics()"></textarea>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <template x-for="flag in section.retention_flags || []" :key="flag">
+                  <span class="tag" x-text="flag"></span>
+                </template>
+              </div>
+            </article>
+          </template>
+        </div>
+      </section>
+
+      <aside class="panel rounded-2xl p-5 h-max">
+        <h2 class="text-lg font-semibold text-white">Assistente de melhoria</h2>
+        <div class="mt-5">
+          <textarea class="input-dark min-h-[120px]" x-model="assistantInstruction" placeholder="Ex: torne a abertura mais impactante"></textarea>
+          <button class="btn-primary w-full mt-3" @click="applyAssistant()">Aplicar instrução</button>
+        </div>
+        <div class="mt-6 space-y-3">
+          <div class="rounded-2xl bg-slate-950/60 border border-slate-700/80 p-4">
+            <p class="text-sm text-slate-400">Gancho forte?</p>
+            <p class="text-white mt-1" x-text="quality.hook"></p>
+          </div>
+          <div class="rounded-2xl bg-slate-950/60 border border-slate-700/80 p-4">
+            <p class="text-sm text-slate-400">CTA presente?</p>
+            <p class="text-white mt-1" x-text="quality.cta"></p>
+          </div>
+          <div class="rounded-2xl bg-slate-950/60 border border-slate-700/80 p-4">
+            <p class="text-sm text-slate-400">Open loops usados?</p>
+            <p class="text-white mt-1" x-text="quality.loops"></p>
+          </div>
+        </div>
+        <div class="mt-6">
+          <p class="text-sm text-slate-400 mb-3">Histórico de sugestões</p>
+          <div class="space-y-2 max-h-[260px] overflow-auto">
+            <template x-for="item in script.history || []" :key="item.instruction + item.section_id">
+              <div class="rounded-xl border border-slate-700/80 bg-slate-950/60 p-3 text-sm">
+                <p class="text-slate-300" x-text="item.instruction"></p>
+                <p class="text-xs text-slate-500 mt-1" x-text="item.section_id"></p>
+              </div>
+            </template>
+          </div>
+        </div>
+        <a class="btn-primary w-full text-center inline-block mt-6" :href="'/midia/' + projectId">Continuar para Configuração de Mídia</a>
+      </aside>
+    </main>
+  </div>
+</body>
+</html>

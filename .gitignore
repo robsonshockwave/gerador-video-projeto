@@ -1,0 +1,24 @@
+# Secrets and environment files
+.env
+.env.*
+!.env.example
+# Python cache and virtual environments
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+# Generated media and render artifacts
+output/
+# OS and editor files
+.DS_Store
+.idea/
+.vscode/
